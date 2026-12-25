@@ -466,6 +466,25 @@ class TestJsonPatchListGuards(unittest.TestCase):
             {"op": "replace", "path": "/spec/containers", "value": []},
         )
 
+    def test_guard_lists_escapes_keys_with_slash_and_tilde(self):
+        resource = {
+            "spec": {
+                "pools": [
+                    {"name": "a100", "nodeSelector": {"kubernetes.io/os": "linux", "x~y": "z"}},
+                ]
+            }
+        }
+        patch_ops = [{"op": "replace", "path": "/spec/pools/0/name", "value": "h100"}]
+        guarded = guard_lists_from_json_patch_replacement(patch_ops, resource)
+        test_paths = sorted(op["path"] for op in guarded if op["op"] == "test")
+        self.assertEqual(test_paths, sorted([
+            "/spec/pools/0/name",
+            "/spec/pools/0/nodeSelector/kubernetes.io~1os",
+            "/spec/pools/0/nodeSelector/x~0y",
+        ]))
+        # The guarded patch must apply to the document it was built from
+        self.assertEqual(apply_patch(resource, guarded)["spec"]["pools"][0]["name"], "h100")
+
     def test_guard_lists_duplicate_roots_and_weird_paths(self):
         resource = {
             "spec": {
