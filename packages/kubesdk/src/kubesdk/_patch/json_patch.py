@@ -471,12 +471,13 @@ def guard_lists_from_json_patch_replacement(json_patch: list[dict[str, Any]], la
             segments = []
         else:
             pointer = pointer.lstrip("/")
-            segments = [] if pointer == "" else [s for s in pointer.split("/") if s != ""]
+            segments = [] if pointer == "" else [s.replace("~1", "/").replace("~0", "~")
+                                                 for s in pointer.split("/") if s != ""]
         item_roots = _list_item_roots_for_path(latest_known_resource, segments)
 
         # Insert tests once per item root
         for root in item_roots:
-            root_ptr = "/" + "/".join(root)
+            root_ptr = "/" + "/".join(escape_json_path_pointer_token(s) for s in root)
             if root_ptr in tested_roots:
                 continue
             tested_roots.add(root_ptr)
@@ -486,7 +487,7 @@ def guard_lists_from_json_patch_replacement(json_patch: list[dict[str, Any]], la
                 for leaf_path, leaf_val in _flatten_leaves(item_node, root):
                     new_json_patch.append({
                         "op": "test",
-                        "path": "/" + "/".join(leaf_path),
+                        "path": "/" + "/".join(escape_json_path_pointer_token(s) for s in leaf_path),
                         "value": leaf_val
                     })
 
