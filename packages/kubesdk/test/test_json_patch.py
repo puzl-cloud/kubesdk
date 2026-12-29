@@ -485,6 +485,19 @@ class TestJsonPatchListGuards(unittest.TestCase):
         # The guarded patch must apply to the document it was built from
         self.assertEqual(apply_patch(resource, guarded)["spec"]["pools"][0]["name"], "h100")
 
+    def test_guard_lists_multiple_insertions(self):
+        # The first insertion shifts indices, so every guard has to run before it
+        for key in ("a/b", "ab"):
+            with self.subTest(key=key):
+                old, new = {key: ["A", "B"]}, {key: ["X", "Y", "A", "B"]}
+                guarded = guard_lists_from_json_patch_replacement(json_patch_from_diff(old, new), old)
+                self.assertTrue(any(op["op"] == "test" for op in guarded))
+                self.assertEqual(apply_patch(old, guarded), new)
+
+                # A concurrent change to a guarded item still has to be rejected
+                with self.assertRaises(JsonPatchTestFailed):
+                    apply_patch({key: ["changed", "B"]}, guarded)
+
     def test_guard_lists_duplicate_roots_and_weird_paths(self):
         resource = {
             "spec": {
