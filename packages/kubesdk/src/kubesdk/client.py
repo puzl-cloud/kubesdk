@@ -5,7 +5,7 @@ import asyncio
 import logging
 import json
 from enum import Enum
-from typing import Type, Callable, overload, Literal, Sequence, Any, Mapping
+from typing import Type, Callable, overload, Literal, Sequence, Any, Mapping, Generic, TypeVar
 from inspect import isclass
 from dataclasses import dataclass, field, replace, fields
 from collections.abc import AsyncIterator
@@ -30,12 +30,25 @@ from kube_models.const import PatchRequestType, StrEnum
 from kube_models.resource import K8sResource, K8sResourceList
 from kube_models.api_v1.io.k8s.apimachinery.pkg.apis.meta.v1 import DeleteOptions, Status
 
+from . import errors
 from ._auth import authenticated, APIContext
 from .errors import *
 from ._patch.strategic_merge_patch import jsonpatch_to_smp
 from ._patch.json_patch import guard_lists_from_json_patch_replacement, json_patch_from_diff
 from ._path.picker import PathPicker
 
+
+__all__ = [
+    "APIContext", "APIRequestProcessingConfig", "APIRequestLoggingConfig",
+    "DEFAULT_PROCESSING", "DEFAULT_LOGGING", "DryRun", "PropagationPolicy",
+    "LabelSelectorOp", "QueryLabelSelectorRequirement", "QueryLabelSelector",
+    "FieldSelectorOp", "FieldSelectorRequirement", "FieldSelector",
+    "K8sQueryParams", "K8sAPIRequestLoggingConfig", "ResourceVersionMatch", "FieldValidation",
+    "rest_api_request", "stream_api_request", "get_k8s_resource", "create_k8s_resource",
+    "update_k8s_resource", "delete_k8s_resource", "create_or_update_k8s_resource",
+    "WatchEventType", "K8sResourceEvent", "watch_k8s_resources"
+]
+__all__ += errors.__all__
 
 _log = logging.getLogger(__name__)
 

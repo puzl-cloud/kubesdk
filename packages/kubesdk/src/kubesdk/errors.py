@@ -1,5 +1,12 @@
 from typing import Generic, TypeVar
 
+__all__ = [
+    "RESTAPIError", "BadRequestError", "UnauthorizedError", "ForbiddenError", "NotFoundError",
+    "MethodNotAllowedError", "ConflictError", "GoneError", "UnsupportedMediaType",
+    "UnprocessableEntityError", "TooManyRequestsError", "InternalServerError",
+    "ServiceUnavailableError", "ServerTimeoutError", "ERROR_TYPE_BY_CODE", "LoginError"
+]
+
 _ErrorExtraT = TypeVar('_ErrorExtraT')
 
 
