@@ -457,11 +457,15 @@ def guard_lists_from_json_patch_replacement(json_patch: list[dict[str, Any]], la
       - If path targets inside a list item -> add `test` for all leaf key/values under that item.
       - Else if path targets a list root -> add `test` for leaves under every item currently in the list.
 
+    All `test` operations go before the first change. Their paths and values describe `latest_known_resource`, so they
+    must run before any insertion or removal shifts list indices.
+
     :param json_patch: RFC6902 JSON Patch object
     :param latest_known_resource: version of the object which is supposed to be patched
     :returns:
         RFC6902 JSON Patch object
     """
+    guards: list[dict[str, Any]] = []
     new_json_patch: list[dict[str, Any]] = []
     tested_roots: set[str] = set()
 
@@ -471,12 +475,13 @@ def guard_lists_from_json_patch_replacement(json_patch: list[dict[str, Any]], la
             segments = []
         else:
             pointer = pointer.lstrip("/")
-            segments = [] if pointer == "" else [s for s in pointer.split("/") if s != ""]
+            segments = [] if pointer == "" else [s.replace("~1", "/").replace("~0", "~")
+                                                 for s in pointer.split("/") if s != ""]
         item_roots = _list_item_roots_for_path(latest_known_resource, segments)
 
         # Insert tests once per item root
         for root in item_roots:
-            root_ptr = "/" + "/".join(root)
+            root_ptr = "/" + "/".join(escape_json_path_pointer_token(s) for s in root)
             if root_ptr in tested_roots:
                 continue
             tested_roots.add(root_ptr)
@@ -484,12 +489,12 @@ def guard_lists_from_json_patch_replacement(json_patch: list[dict[str, Any]], la
             item_node = _get_at_pointer(latest_known_resource, root)
             if item_node is not None:
                 for leaf_path, leaf_val in _flatten_leaves(item_node, root):
-                    new_json_patch.append({
+                    guards.append({
                         "op": "test",
-                        "path": "/" + "/".join(leaf_path),
+                        "path": "/" + "/".join(escape_json_path_pointer_token(s) for s in leaf_path),
                         "value": leaf_val
                     })
 
         new_json_patch.append(op)
 
-    return new_json_patch
+    return guards + new_json_patch
